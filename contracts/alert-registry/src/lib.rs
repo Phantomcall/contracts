@@ -4709,6 +4709,7 @@ impl AlertRegistry {
             if storage.has(&side_key) {
                 storage.extend_ttl(&side_key, ttl, ttl);
             }
+        }
         let expiry_key = DataKey::AlertExpiry(config_id);
         if storage.has(&expiry_key) {
             storage.extend_ttl(&expiry_key, ttl, ttl);
