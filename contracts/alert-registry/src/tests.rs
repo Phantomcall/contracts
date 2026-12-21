@@ -7523,3 +7523,30 @@ fn test_remove_all_alerts_rejects_while_paused() {
     let result = client.try_remove_all_alerts(&owner);
     assert_eq!(result, Err(Ok(ContractError::Paused)));
 }
+
+// #711: set_alert_tags must reject control bytes, DEL and non-ASCII.
+#[test]
+fn test_set_alert_tags_rejects_non_printable_bytes() {
+    let (env, _admin, client) = setup();
+    let owner = Address::generate(&env);
+    let target = Address::generate(&env);
+    let id = client.register_alert(
+        &owner,
+        &target,
+        &str(&env, "Alert"),
+        &hash64(&env),
+        &vec![&env],
+    );
+
+    for bad in [
+        str(&env, "tag\nwith-control"), // control byte 0x0a
+        str(&env, "del\u{7f}byte"),     // DEL
+        str(&env, "caf\u{e9}"),         // non-ASCII
+    ] {
+        let result = client.try_set_alert_tags(&owner, &id, &vec![&env, bad]);
+        assert!(result.is_err(), "non-printable tag must be rejected");
+    }
+
+    // A printable ASCII tag is still accepted.
+    client.set_alert_tags(&owner, &id, &vec![&env, str(&env, "valid-tag 1")]);
+}
